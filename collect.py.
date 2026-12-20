@@ -1,0 +1,44 @@
+import json, hashlib, re, sys, requests
+from urllib.parse import urljoin
+from bs4 import BeautifulSoup
+
+SOURCES = [
+  {"name": "GoAfrica", "base": "https://www.goafricaonline.com/ml/emploi",
+   "pages": ["", "?page=2", "?page=3"], "sel": "a[href*='/ml/emploi/job-']"},
+]
+SECT = {"Mines": ["mine", "minier", "sadiola", "fekola", "goulamina"],
+        "BTP": ["btp", "chantier", "génie civil", "construction", "travaux"],
+        "Ingénierie": ["ingénieur", "électri", "mécani", "solaire", "télécom", "technicien", "maintenance", "énergie"],
+        "ONG": ["ong", "projet", "humanitaire", "coordinat", "field"],
+        "Administration": ["comptab", "administratif", "financ", "assistant", "rh", "ressources humaines"],
+        "Logistique": ["logisti", "transport", "stock", "carburant", "acheteur"]}
+
+def sector(t):
+    t = t.lower()
+    for s, ks in SECT.items():
+        if any(k in t for k in ks): return s
+    return "Autres"
+
+found = {}
+for src in SOURCES:
+    for p in src["pages"]:
+        url = src["base"] + p
+        try:
+            r = requests.get(url, timeout=30, headers={"User-Agent": "Mozilla/5.0 BAARA-AI"})
+            soup = BeautifulSoup(r.text, "html.parser")
+            for a in soup.select(src["sel"]):
+                t = re.sub(r"\s+", " ", a.get_text()).strip()
+                href = urljoin(url, a.get("href", "")).split("?")[0]
+                if len(t) < 4 or t.lower() in ("postuler", "voir"): 
+                    continue
+                if href not in found:
+                    found[href] = {"id": hashlib.md5(href.encode()).hexdigest()[:12], "t": t[:120],
+                                   "c": src["name"], "l": "Mali", "s": sector(t), "x": 0, "k": [],
+                                   "r": "", "d": "", "src": src["name"], "url": href}
+        except Exception as e:
+            print("Erreur", url, e, file=sys.stderr)
+
+out = list(found.values())
+if out:
+    json.dump(out[:200], open("jobs.json", "w"), ensure_ascii=False, indent=1)
+print(len(out), "offres")
