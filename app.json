@@ -1,0 +1,3 @@
+{"expo":{"name":"BAARA AI","slug":"baara-ai","version":"1.0.0","orientation":"portrait",
+"android":{"package":"com.baara.ai","permissions":["RECEIVE_BOOT_COMPLETED","POST_NOTIFICATIONS"]},
+"plugins":["expo-notifications","expo-background-fetch"]}}
